@@ -5,7 +5,7 @@ import { motion } from 'framer-motion'
 import { Calendar, Clock, User, Scissors, CheckCircle, XCircle, AlertCircle, Filter } from 'lucide-react'
 import { api } from '@/contexts/AuthContext'
 import { toast } from 'react-hot-toast'
-import { formatPrice } from '@/lib/utils'
+import { formatPrice, toLocalDateString } from '@/lib/utils'
 
 interface Booking {
   id:          string
@@ -60,7 +60,7 @@ export default function DashboardBookingsPage() {
     }
   }
 
-  const today = new Date().toISOString().split('T')[0]
+  const today = toLocalDateString(new Date())
   const shown = tab === 'upcoming'
     ? bookings.filter(b => b.date >= today && b.status !== 'CANCELLED')
     : bookings

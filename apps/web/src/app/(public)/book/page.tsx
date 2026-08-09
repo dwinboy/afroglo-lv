@@ -11,7 +11,7 @@ import {
   CheckCircle, Calendar, Clock, User,
   Scissors, ChevronLeft, ChevronRight, Star, Loader, ImageIcon, X,
 } from 'lucide-react'
-import { cn, formatPrice } from '@/lib/utils'
+import { cn, formatPrice, toLocalDateString } from '@/lib/utils'
 import { api } from '@/contexts/AuthContext'
 import { useI18n } from '@/contexts/I18nContext'
 import WhatsAppBookingButton from '@/components/booking/WhatsAppBookingButton'
@@ -36,6 +36,9 @@ interface ApiProfessional {
   services: { id: string; name: string; price?: number; duration?: number }[]
   portfolio: { imageUrl: string; caption?: string | null; serviceType?: string | null }[]
 }
+
+/** A span the chosen professional is already booked for, from the API. */
+type BookedSpan = { time: string; duration: number }
 
 type DayHours = { open: string; close: string; closed?: boolean }
 type BranchSettings = {
@@ -85,6 +88,9 @@ const COPY = {
     selectDateFirst: 'Select a date first',
     closed: 'The salon is closed on this date',
     pickDate: 'Pick a date to see available times',
+    fullyBooked: 'This professional is fully booked on this date. Try another day.',
+    slotTaken: 'Already booked',
+    someTaken: 'Crossed-out times are already booked.',
     detailsTitle: 'Your Details',
     detailsText: 'Tell us how to reach you',
     fullName: 'Full Name *',
@@ -144,6 +150,9 @@ const COPY = {
     selectDateFirst: 'Pirmiausia pasirinkite datą',
     closed: 'Šią dieną salonas nedirba',
     pickDate: 'Pasirinkite datą, kad matytumėte laisvus laikus',
+    fullyBooked: 'Šią dieną specialisto laikai jau užimti. Pasirinkite kitą dieną.',
+    slotTaken: 'Jau užimta',
+    someTaken: 'Perbraukti laikai jau užimti.',
     detailsTitle: 'Jūsų duomenys',
     detailsText: 'Nurodykite, kaip galime su jumis susisiekti',
     fullName: 'Vardas ir pavardė *',
@@ -216,6 +225,8 @@ export default function BookingPage() {
   const [selectedDate,         setSelectedDate]         = useState<Date | null>(null)
   const [selectedTime,         setSelectedTime]         = useState<string | null>(null)
   const [bookingId,            setBookingId]            = useState<string | null>(null)
+  const [bookedSpans,          setBookedSpans]          = useState<BookedSpan[]>([])
+  const [slotsLoading,         setSlotsLoading]         = useState(false)
 
   const today = new Date()
   const [viewYear,  setViewYear]  = useState(today.getFullYear())
@@ -255,6 +266,49 @@ export default function BookingPage() {
     ? generateSlotsForHours(selectedDayHours.open, selectedDayHours.close, 30, selectedService?.duration ?? 30)
     : []
 
+  /** Pulls the chosen professional's booked spans for the chosen day. */
+  const loadBookedSpans = async (professionalId?: string, date?: Date | null) => {
+    if (!professionalId || !date) { setBookedSpans([]); return }
+    setSlotsLoading(true)
+    try {
+      const { data } = await api.get<BookedSpan[]>('/bookings/availability', {
+        params: { professionalId, date: toLocalDateString(date) },
+      })
+      setBookedSpans(Array.isArray(data) ? data : [])
+    } catch {
+      // An older API has no availability route — fall back to showing every
+      // slot; the server still rejects genuine conflicts on submit.
+      setBookedSpans([])
+    } finally {
+      setSlotsLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    loadBookedSpans(selectedProfessional?.id, selectedDate)
+    // Keyed on the calendar day, not the Date object, so re-picking the same
+    // day doesn't refetch.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedProfessional?.id, selectedDate?.toDateString()])
+
+  /** A slot is taken when the appointment it would start overlaps a booking. */
+  const isSlotTaken = (slot: string) => {
+    const start = toMinutes(slot)
+    const end   = start + (selectedService?.duration ?? 30)
+    return bookedSpans.some(span => {
+      const spanStart = toMinutes(span.time)
+      return start < spanStart + span.duration && spanStart < end
+    })
+  }
+
+  /** Today's slots that have already passed shouldn't be offered either. */
+  const isSlotPast = (slot: string) => {
+    if (!selectedDate || selectedDate.toDateString() !== today.toDateString()) return false
+    return toMinutes(slot) <= today.getHours() * 60 + today.getMinutes()
+  }
+
+  const openSlots = timeSlots.filter(slot => !isSlotTaken(slot) && !isSlotPast(slot))
+
   const prevMonth = () => { if (viewMonth === 0) { setViewMonth(11); setViewYear(y => y-1) } else setViewMonth(m => m-1) }
   const nextMonth = () => { if (viewMonth === 11) { setViewMonth(0); setViewYear(y => y+1) } else setViewMonth(m => m+1) }
 
@@ -273,7 +327,8 @@ export default function BookingPage() {
       const { data } = await api.post('/bookings', {
         serviceId:      selectedService?.id,
         professionalId: selectedProfessional?.id,
-        date:           selectedDate?.toISOString().split('T')[0],
+        // Local calendar date — toISOString() would send the previous day.
+        date:           selectedDate ? toLocalDateString(selectedDate) : undefined,
         time:           selectedTime,
         branchId:       branch?.id,
         ...details,
@@ -281,14 +336,24 @@ export default function BookingPage() {
       setBookingId(data.id?.slice(0, 8).toUpperCase() ?? 'AG-' + Math.random().toString(36).slice(2,8).toUpperCase())
       setStep(5)
       toast.success(copy.toastSuccess)
-    } catch {
-      toast.error(copy.toastError)
+    } catch (error: any) {
+      // The API explains *why* ("already booked", "salon is closed") — showing
+      // that beats a generic failure the customer can't act on.
+      const reason = error?.response?.data?.message
+      toast.error(typeof reason === 'string' && reason ? reason : copy.toastError)
+      // A slot taken while the customer filled in the form: refresh the day and
+      // send them back to pick another time.
+      if (error?.response?.status === 400 && selectedDate) {
+        await loadBookedSpans(selectedProfessional?.id, selectedDate)
+        setSelectedTime(null)
+        setStep(2)
+      }
     }
   }
 
   /* ── STEPS ────────────────────────────────────── */
 
-  const StepService = () => (
+  const renderService = () => (
     <div>
       <h2 className="text-2xl font-serif font-bold text-white mb-2">{copy.serviceTitle}</h2>
       <p className="text-gray-400 mb-8">{copy.serviceText}</p>
@@ -318,7 +383,7 @@ export default function BookingPage() {
     </div>
   )
 
-  const StepProfessional = () => (
+  const renderProfessional = () => (
     <div>
       <h2 className="text-2xl font-serif font-bold text-white mb-2">{copy.professionalTitle}</h2>
       <p className="text-gray-400 mb-8">
@@ -393,7 +458,7 @@ export default function BookingPage() {
     </div>
   )
 
-  const StepDateTime = () => (
+  const renderDateTime = () => (
     <div>
       <h2 className="text-2xl font-serif font-bold text-white mb-2">{copy.dateTitle}</h2>
       <p className="text-gray-400 mb-8">{copy.dateText}</p>
@@ -437,26 +502,40 @@ export default function BookingPage() {
             {selectedDate ? copy.availableFor(selectedDate) : copy.selectDateFirst}
           </h3>
           <div className="grid grid-cols-3 gap-2 max-h-72 overflow-y-auto">
-          {selectedDate ? timeSlots.map(slot => (
-              <button key={slot} onClick={() => setSelectedTime(slot)}
-                className={cn('px-3 py-2 rounded-xl text-xs font-medium transition-all border',
-                  selectedTime === slot
-                    ? 'bg-gradient-gold text-luxury-black border-gold-500'
-                    : 'border-luxury-border text-gray-300 hover:border-gold-500/30 hover:text-white')}>
-                {slot}
-              </button>
-            )) : (
-              <p className="col-span-3 text-xs text-gray-500 text-center py-8">
-                {selectedDate ? copy.closed : copy.pickDate}
-              </p>
-            )}
+            {!selectedDate ? (
+              <p className="col-span-3 text-xs text-gray-500 text-center py-8">{copy.pickDate}</p>
+            ) : timeSlots.length === 0 ? (
+              <p className="col-span-3 text-xs text-gray-500 text-center py-8">{copy.closed}</p>
+            ) : slotsLoading ? (
+              <div className="col-span-3 flex justify-center py-8"><Loader size={22} className="text-gold-400 animate-spin" /></div>
+            ) : openSlots.length === 0 ? (
+              <p className="col-span-3 text-xs text-gray-500 text-center py-8">{copy.fullyBooked}</p>
+            ) : timeSlots.map(slot => {
+              const taken = isSlotTaken(slot) || isSlotPast(slot)
+              return (
+                <button key={slot} disabled={taken}
+                  title={taken ? copy.slotTaken : undefined}
+                  onClick={() => setSelectedTime(slot)}
+                  className={cn('px-3 py-2 rounded-xl text-xs font-medium transition-all border',
+                    taken
+                      ? 'border-luxury-border/60 text-gray-600 line-through cursor-not-allowed'
+                      : selectedTime === slot
+                        ? 'bg-gradient-gold text-luxury-black border-gold-500'
+                        : 'border-luxury-border text-gray-300 hover:border-gold-500/30 hover:text-white')}>
+                  {slot}
+                </button>
+              )
+            })}
           </div>
+          {selectedDate && !slotsLoading && openSlots.length > 0 && bookedSpans.length > 0 && (
+            <p className="text-xs text-gray-500 mt-3">{copy.someTaken}</p>
+          )}
         </div>
       </div>
     </div>
   )
 
-  const StepDetails = () => (
+  const renderDetails = () => (
     <div>
       <h2 className="text-2xl font-serif font-bold text-white mb-2">{copy.detailsTitle}</h2>
       <p className="text-gray-400 mb-8">{copy.detailsText}</p>
@@ -486,7 +565,7 @@ export default function BookingPage() {
     </div>
   )
 
-  const StepConfirm = () => {
+  const renderConfirm = () => {
     const details = getValues()
     return (
       <div>
@@ -515,7 +594,7 @@ export default function BookingPage() {
     )
   }
 
-  const StepSuccess = () => (
+  const renderSuccess = () => (
     <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="text-center py-12">
       <div className="w-24 h-24 rounded-full bg-green-500/20 border border-green-500/30 flex items-center justify-center mx-auto mb-8">
         <CheckCircle size={48} className="text-green-400" />
@@ -544,14 +623,21 @@ export default function BookingPage() {
     </motion.div>
   )
 
+  /**
+   * The steps above are render helpers, so they are *called*, not mounted as
+   * `<StepService />`. Rendering them as elements would give React a brand-new
+   * component type on every parent render, tearing down and rebuilding the
+   * whole step — restarting animations and dropping focus out of the form
+   * inputs on each keystroke or slot click.
+   */
   const showStep = () => {
     switch(step) {
-      case 0: return <StepService />
-      case 1: return <StepProfessional />
-      case 2: return <StepDateTime />
-      case 3: return <StepDetails />
-      case 4: return <StepConfirm />
-      case 5: return <StepSuccess />
+      case 0: return renderService()
+      case 1: return renderProfessional()
+      case 2: return renderDateTime()
+      case 3: return renderDetails()
+      case 4: return renderConfirm()
+      case 5: return renderSuccess()
       default: return null
     }
   }
@@ -777,6 +863,12 @@ function ProfessionalProfileModal({
       </motion.div>
     </div>
   )
+}
+
+/** "14:30" → 870, for overlap maths on the slot grid. */
+function toMinutes(time: string): number {
+  const [h, m] = String(time ?? '').split(':').map(Number)
+  return (Number.isFinite(h) ? h * 60 : 0) + (Number.isFinite(m) ? m : 0)
 }
 
 function generateSlotsForHours(open: string, close: string, intervalMinutes: number, durationMinutes: number) {

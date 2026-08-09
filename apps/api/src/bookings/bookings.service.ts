@@ -8,6 +8,12 @@ import { CreateBookingDto } from './dto/create-booking.dto'
 import { MailService } from '../mail/mail.service'
 import { EventEmitter2 } from '@nestjs/event-emitter'
 
+/** "14:30" → 870. Malformed input sorts to 0 rather than NaN-poisoning a compare. */
+function toMinutes(time: string): number {
+  const [h, m] = String(time ?? '').split(':').map(Number)
+  return (Number.isFinite(h) ? h * 60 : 0) + (Number.isFinite(m) ? m : 0)
+}
+
 @Injectable()
 export class BookingsService {
   constructor(
@@ -38,14 +44,22 @@ export class BookingsService {
     }
     this.assertWithinWorkingHours(dto.date, dto.time, service.duration, branch?.openingHours)
 
-    /* Check for conflicts */
-    const conflict = await this.prisma.booking.findFirst({
+    /* Check for conflicts — an appointment blocks its whole duration, not just
+       its start time, so a 5h braid booking can't be overlapped at +30min. */
+    const sameDay = await this.prisma.booking.findMany({
       where: {
         professionalId: dto.professionalId,
         date:           dto.date,
-        time:           dto.time,
         status: { in: ['PENDING', 'CONFIRMED'] },
       },
+      select: { time: true, durationMins: true },
+    })
+
+    const start = toMinutes(dto.time)
+    const end   = start + service.duration
+    const conflict = sameDay.some(b => {
+      const bStart = toMinutes(b.time)
+      return start < bStart + (b.durationMins ?? 30) && bStart < end
     })
     if (conflict) throw new BadRequestException('This time slot is already booked')
 
@@ -78,6 +92,29 @@ export class BookingsService {
     this.mail.sendBookingConfirmation(booking).catch(() => {})
 
     return booking
+  }
+
+  /**
+   * Public — the spans a professional is already booked for on a given day, so
+   * the booking calendar can grey those slots out instead of failing on submit.
+   * Returns only times and durations; no customer details are exposed.
+   */
+  async findBookedSpans(professionalId: string, date: string) {
+    if (!professionalId || !/^\d{4}-\d{2}-\d{2}$/.test(date ?? '')) {
+      throw new BadRequestException('professionalId and a YYYY-MM-DD date are required')
+    }
+
+    const bookings = await this.prisma.booking.findMany({
+      where: {
+        professionalId,
+        date,
+        status: { in: ['PENDING', 'CONFIRMED'] },
+      },
+      select: { time: true, durationMins: true },
+      orderBy: { time: 'asc' },
+    })
+
+    return bookings.map(b => ({ time: b.time, duration: b.durationMins ?? 30 }))
   }
 
   async findAll(

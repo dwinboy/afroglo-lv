@@ -15,6 +15,17 @@ export function formatDate(date: string | Date, fmt = 'MMM d, yyyy'): string {
   return format(d, fmt)
 }
 
+/**
+ * Calendar date as YYYY-MM-DD in the *user's* timezone.
+ *
+ * `toISOString().split('T')[0]` converts to UTC first, so a date picked at
+ * local midnight anywhere east of Greenwich (Lithuania is UTC+2/+3) comes out
+ * as the previous day. Every date sent to the API must go through here.
+ */
+export function toLocalDateString(date: Date): string {
+  return format(date, 'yyyy-MM-dd')
+}
+
 export function formatRelativeTime(date: string | Date): string {
   const d = typeof date === 'string' ? parseISO(date) : date
   return formatDistance(d, new Date(), { addSuffix: true })

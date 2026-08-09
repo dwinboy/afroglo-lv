@@ -14,7 +14,7 @@ import {
   Users, Award, ArrowRight, Scissors, DollarSign,
   MapPin, RefreshCw,
 } from 'lucide-react'
-import { cn, API_URL } from '@/lib/utils'
+import { cn, API_URL, toLocalDateString } from '@/lib/utils'
 import { api } from '@/contexts/AuthContext'
 import { useI18n } from '@/contexts/I18nContext'
 
@@ -672,7 +672,7 @@ export default function RentASpotPage() {
                       {...register('startDate')}
                       type="date"
                       className="input-luxury"
-                      min={new Date().toISOString().split('T')[0]}
+                      min={toLocalDateString(new Date())}
                     />
                     {errors.startDate && <p className="text-xs text-red-400 mt-1">{errors.startDate.message}</p>}
                   </div>

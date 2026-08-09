@@ -14,7 +14,7 @@ import {
   ResponsiveContainer, PieChart, Pie, Cell,
 } from 'recharts'
 import { api } from '@/contexts/AuthContext'
-import { cn, formatPrice, formatRelativeTime, getInitials } from '@/lib/utils'
+import { cn, formatPrice, formatRelativeTime, getInitials, toLocalDateString } from '@/lib/utils'
 
 type Overview = {
   totalUsers: number
@@ -67,7 +67,7 @@ export default function AdminDashboardPage() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    const today = new Date().toISOString().split('T')[0]
+    const today = toLocalDateString(new Date())
 
     Promise.all([
       api.get<Overview>('/analytics/overview'),

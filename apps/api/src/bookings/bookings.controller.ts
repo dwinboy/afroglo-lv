@@ -42,6 +42,18 @@ export class BookingsController {
     return this.bookingsService.findAll(req.user, { status, date, page: +page, limit: +limit })
   }
 
+  /** Public — must stay above `:id` so the path isn't swallowed by it. */
+  @Get('availability')
+  @ApiOperation({ summary: 'Booked time spans for a professional on a date' })
+  @ApiQuery({ name: 'professionalId', required: true })
+  @ApiQuery({ name: 'date', required: true, description: 'YYYY-MM-DD' })
+  getAvailability(
+    @Query('professionalId') professionalId: string,
+    @Query('date') date: string,
+  ) {
+    return this.bookingsService.findBookedSpans(professionalId, date)
+  }
+
   @Get('calendar')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('BARBER', 'ADMIN')
