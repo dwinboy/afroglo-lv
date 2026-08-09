@@ -11,9 +11,12 @@ export class ServicesController {
   constructor(private readonly svc: ServicesService) {}
 
   @Get()
-  @ApiOperation({ summary: 'Get all services' })
-  findAll(@Query('category') category?: string) {
-    return this.svc.findAll(category)
+  @ApiOperation({ summary: 'Get all services, optionally by audience segment' })
+  findAll(
+    @Query('category') category?: string,
+    @Query('audience') audience?: string,
+  ) {
+    return this.svc.findAll(category, false, audience)
   }
 
   @Get('all')
@@ -21,8 +24,11 @@ export class ServicesController {
   @Roles('ADMIN')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Get all services including inactive (Admin)' })
-  findAllAdmin(@Query('category') category?: string) {
-    return this.svc.findAll(category, true)
+  findAllAdmin(
+    @Query('category') category?: string,
+    @Query('audience') audience?: string,
+  ) {
+    return this.svc.findAll(category, true, audience)
   }
 
   @Get(':id')

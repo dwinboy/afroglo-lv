@@ -3,6 +3,7 @@ export const lt = {
     home:          'Pradžia',
     about:         'Apie mus',
     services:      'Paslaugos',
+    gallery:       'Galerija',
     professionals: 'Specialistai',
     rentASpot:     'Nuomotis vietą',
     booking:       'Rezervuoti',

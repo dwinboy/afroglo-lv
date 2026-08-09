@@ -4,6 +4,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { Instagram, Facebook, Youtube, MapPin, Phone, Mail, ArrowRight } from 'lucide-react'
 import { useI18n } from '@/contexts/I18nContext'
+import { AUDIENCES, audienceLabel, audienceSlug } from '@/lib/audience'
 
 /* TikTok icon (not in lucide-react) */
 function TikTokIcon({ size = 16 }: { size?: number }) {
@@ -52,17 +53,19 @@ export default function Footer() {
     { href: '/',              label: t.nav.home },
     { href: '/about',         label: t.nav.about },
     { href: '/services',      label: t.nav.services },
+    { href: '/gallery',       label: t.nav.gallery },
     { href: '/professionals', label: t.nav.professionals },
     { href: '/rent-a-spot',   label: t.nav.rentASpot },
     { href: '/book',          label: t.nav.booking },
   ]
+  // Segment links mirror the tabs on /services, so the classification is
+  // reachable from every page.
   const serviceLinks = [
-    t.services.haircut.name,
-    t.services.beardTrim.name,
-    t.services.braiding.name,
-    t.services.dreadlocks.name,
-    t.services.wigInstallation.name,
-    t.services.hairColoring.name,
+    ...AUDIENCES.map(audience => ({
+      href:  `/services?for=${audienceSlug(audience)}`,
+      label: audienceLabel(audience, locale),
+    })),
+    { href: '/services', label: t.nav.services },
   ]
 
   return (
@@ -148,13 +151,13 @@ export default function Footer() {
             <h4 className="font-semibold text-white mb-4">{t.footer.services}</h4>
             <ul className="space-y-2">
               {serviceLinks.map(service => (
-                <li key={service}>
+                <li key={service.href}>
                   <Link
-                    href="/services"
+                    href={service.href}
                     className="text-sm text-gray-400 hover:text-gold-400 transition-colors flex items-center gap-2 group"
                   >
                     <ArrowRight size={12} className="opacity-0 group-hover:opacity-100 transition-opacity" />
-                    {service}
+                    {service.label}
                   </Link>
                 </li>
               ))}

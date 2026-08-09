@@ -13,8 +13,11 @@ import { useI18n } from '@/contexts/I18nContext'
 import { api } from '@/contexts/AuthContext'
 import { cn } from '@/lib/utils'
 import WhatsAppBookingButton from '@/components/booking/WhatsAppBookingButton'
-import { ServiceIcon, ServiceGlyph } from '@/components/icons/ServiceIcons'
+import { ServiceIcon, ServiceGlyph, AudienceIcon } from '@/components/icons/ServiceIcons'
 import { serviceImage } from '@/lib/serviceImage'
+import {
+  AUDIENCES, audienceLabel, audienceSlug, audienceTagline, resolveAudience,
+} from '@/lib/audience'
 
 /* ── helpers ──────────────────────────────────── */
 const FadeIn = ({
@@ -71,10 +74,19 @@ const DEFAULT_PUBLIC_STATS: PublicStats = {
 type DbService = {
   id: string
   name: string
+  category?: string | null
+  audience?: string | null
   description: string | null
   price: number
   icon: string | null
   isPopular: boolean
+}
+
+type DbGalleryItem = {
+  id: string
+  title: string
+  caption?: string | null
+  imageUrl: string
 }
 
 const SERVICES = [
@@ -217,6 +229,7 @@ export default function HomePage() {
   const { t, locale } = useI18n()
   const [publicStats, setPublicStats] = useState<PublicStats>(DEFAULT_PUBLIC_STATS)
   const [dbServices,  setDbServices]  = useState<DbService[]>([])
+  const [dbGallery,   setDbGallery]   = useState<DbGalleryItem[]>([])
 
   const services = useMemo(() => {
     const priceLabel = (p: number) => `${locale === 'lt' ? 'nuo' : 'from'} €${p}`
@@ -236,6 +249,7 @@ export default function HomePage() {
             : 'Book with a verified Afroglow professional.'),
           price: priceLabel(s.price),
           href:  `/services/${s.id}`,
+          audience: resolveAudience(s),
         }))
     }
 
@@ -257,15 +271,41 @@ export default function HomePage() {
       desc:  s.desc,
       price: s.price,
       href:  '/services',
+      audience: resolveAudience({ name: s.name, description: s.desc }),
     }))
   }, [dbServices, locale, t])
 
-  const gallery = useMemo(() => locale === 'lt' ? [
+  /** How many live services sit in each segment (unisex counts everywhere). */
+  const audienceCounts = useMemo(() => {
+    const tally: Record<string, number> = {}
+    AUDIENCES.forEach(a => {
+      tally[a] = dbServices.filter(s => {
+        const resolved = resolveAudience(s)
+        return resolved === a || resolved === 'ALL'
+      }).length
+    })
+    return tally
+  }, [dbServices])
+
+  const curatedGallery = useMemo(() => locale === 'lt' ? [
     { src: '/images/haircuts/black-hair-barber-1.jpg', title: 'Darbas kėdėje', caption: 'Profesionali priežiūra švarioje salono aplinkoje' },
     { src: '/images/haircuts/beard-fade.jpg', title: 'Skin fade ir barzda', caption: 'Tolygus perėjimas, suformuota barzda ir tvarkingas profilis' },
     { src: '/images/haircuts/design-beard.jpg', title: 'Kirpimo dizainas', caption: 'Tikslus linijų darbas ir barzdos formavimas' },
     { src: '/images/haircuts/crisp-lineup.jpeg', title: 'Ryški kontūro linija', caption: 'Aštrūs kontūrai gaiviam kasdieniam įvaizdžiui' },
   ] : HAIRCUT_GALLERY, [locale])
+
+  // Real studio uploads (Admin → Gallery) lead; the curated shots above are the
+  // fallback for a fresh install or an unreachable API.
+  const gallery = useMemo(() => {
+    if (dbGallery.length === 0) return curatedGallery
+    // The lead tile spans two columns, so 3 or 7 photos fill the rows exactly.
+    const take = dbGallery.length >= 7 ? 7 : dbGallery.length >= 3 ? 3 : dbGallery.length
+    return dbGallery.slice(0, take).map(item => ({
+      src:     item.imageUrl,
+      title:   item.title,
+      caption: item.caption?.trim() || '',
+    }))
+  }, [dbGallery, curatedGallery])
 
   const faqs = useMemo(() => locale === 'lt' ? [
     { q: 'Kaip rezervuoti vizitą?', a: 'Pasirinkite paslaugą, specialistą, jums tinkamą laiką ir patvirtinkite rezervaciją. Patvirtinimą matys administratorius.' },
@@ -297,6 +337,7 @@ export default function HomePage() {
     ],
     galleryTitle: 'Naujausi darbai',
     gallerySubtitle: 'Tikri kirpimų pavyzdžiai, parodantys kokybės lygį',
+    viewGallery: 'Peržiūrėti visą galeriją',
     mapTitle: 'Kur mus rasti',
     mapSubtitle: 'Aplankykite mus Vilniaus širdyje',
     finalTitle: 'Pasiruošę Afroglow patirčiai?',
@@ -315,6 +356,7 @@ export default function HomePage() {
     ],
     galleryTitle: 'Fresh From the Chair',
     gallerySubtitle: 'Real haircut references that show the quality clients can expect',
+    viewGallery: 'View Full Gallery',
     mapTitle: 'Find Us',
     mapSubtitle: 'Visit us in the heart of Vilnius, Lithuania',
     finalTitle: 'Ready to Experience Afroglow?',
@@ -345,6 +387,14 @@ export default function HomePage() {
       })
       .catch(() => {
         if (mounted) setDbServices([])
+      })
+
+    api.get<DbGalleryItem[]>('/gallery?limit=8')
+      .then(({ data }) => {
+        if (mounted) setDbGallery(Array.isArray(data) ? data : [])
+      })
+      .catch(() => {
+        if (mounted) setDbGallery([])
       })
 
     return () => {
@@ -478,6 +528,37 @@ export default function HomePage() {
             <p className="section-subtitle mx-auto">{t.services.subtitle}</p>
           </FadeIn>
 
+          {/* Segments — women, men, children and unisex, each a shortcut into
+              the matching tab on /services */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-12">
+            {AUDIENCES.map((audience, i) => (
+              <FadeIn key={audience} delay={i * 0.06} direction="up">
+                <Link
+                  href={`/services?for=${audienceSlug(audience)}`}
+                  className="group flex h-full flex-col rounded-2xl border border-luxury-border bg-luxury-black/40 p-5
+                             hover:border-gold-500/40 hover:-translate-y-1 transition-all duration-300"
+                >
+                  <span className="inline-flex h-12 w-12 items-center justify-center rounded-xl border border-gold-500/20
+                                   bg-gold-500/10 text-gold-400 group-hover:border-gold-500/45 transition-colors">
+                    <AudienceIcon audience={audience} size={26} />
+                  </span>
+                  <h3 className="font-serif text-lg font-bold text-white mt-4 group-hover:text-gold-400 transition-colors">
+                    {audienceLabel(audience, locale)}
+                  </h3>
+                  <p className="text-xs text-gray-400 mt-1 leading-relaxed flex-1">
+                    {audienceTagline(audience, locale)}
+                  </p>
+                  {audienceCounts[audience] > 0 && (
+                    <span className="text-xs font-semibold text-gold-400 mt-3 inline-flex items-center gap-1">
+                      {audienceCounts[audience]} {locale === 'lt' ? 'paslaugos' : 'services'}
+                      <ChevronRight size={12} />
+                    </span>
+                  )}
+                </Link>
+              </FadeIn>
+            ))}
+          </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {services.map((service, i) => (
               <FadeIn key={service.id} delay={i * 0.07} direction="up">
@@ -491,6 +572,11 @@ export default function HomePage() {
                       className="w-full h-full object-cover grade-warm transition-transform duration-500 group-hover:scale-105"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-luxury-surface via-black/35 to-transparent" />
+                    <span className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full border border-gold-500/40
+                                     bg-black/55 backdrop-blur-md px-2 py-0.5 text-[10px] font-semibold text-gold-300">
+                      <AudienceIcon audience={service.audience} size={11} />
+                      {audienceLabel(service.audience, locale)}
+                    </span>
                     <span className="absolute bottom-3 left-3 inline-flex h-11 w-11 items-center justify-center rounded-xl border border-gold-500/30 bg-black/55 backdrop-blur-md text-gold-400 transition-all duration-300 group-hover:border-gold-500/60 group-hover:text-gold-300">
                       {service.glyph}
                     </span>
@@ -660,16 +746,18 @@ export default function HomePage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {gallery.map((item, i) => (
-              <FadeIn key={item.title} delay={i * 0.05}>
-                <div className={cn(
-                  'relative overflow-hidden rounded-lg group border border-luxury-border bg-luxury-charcoal',
+              <FadeIn key={`${item.src}-${i}`} delay={i * 0.05}>
+                <Link href="/gallery" className={cn(
+                  'relative block overflow-hidden rounded-lg group border border-luxury-border bg-luxury-charcoal',
                   i === 0 ? 'sm:col-span-2 lg:col-span-2' : '',
                 )}>
-                  <Image
+                  {/* Plain <img>: gallery photos are uploaded by the admin and
+                      served from the API host, which next/image would reject. */}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
                     src={item.src}
                     alt={item.title}
-                    width={720}
-                    height={720}
+                    loading="lazy"
                     className={cn(
                       'w-full object-cover grade-warm group-hover:scale-105 transition-transform duration-500',
                       i === 0 ? 'h-80' : 'h-64',
@@ -677,12 +765,18 @@ export default function HomePage() {
                   />
                   <div className="on-dark-media absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/45 to-transparent p-5">
                     <h3 className="text-white font-semibold">{item.title}</h3>
-                    <p className="text-xs text-gray-300 mt-1">{item.caption}</p>
+                    {item.caption && <p className="text-xs text-gray-300 mt-1">{item.caption}</p>}
                   </div>
-                </div>
+                </Link>
               </FadeIn>
             ))}
           </div>
+
+          <FadeIn className="text-center mt-12">
+            <Link href="/gallery" className="btn-outline-gold">
+              {pageCopy.viewGallery} <ChevronRight size={16} />
+            </Link>
+          </FadeIn>
         </div>
       </section>
 

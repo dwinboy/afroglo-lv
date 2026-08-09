@@ -5,22 +5,22 @@ import { MailService } from '../mail/mail.service'
 import { CreateProfessionalDto } from './dto/create-professional.dto'
 
 const DEFAULT_SERVICES = [
-  { name: 'Classic Haircut',     category: 'Hair',         price: 15,  duration: 45,  icon: '✂️',  isActive: true },
-  { name: 'Fade & Taper',        category: 'Hair',         price: 25,  duration: 60,  icon: '💈',  isActive: true },
-  { name: 'Beard Trim & Shape',  category: 'Beard',        price: 12,  duration: 30,  icon: '🪒',  isActive: true },
-  { name: 'Haircut + Beard',     category: 'Beard',        price: 35,  duration: 90,  icon: '👑',  isActive: true },
-  { name: 'Box Braids',          category: 'Braids & Locs',price: 80,  duration: 300, icon: '🧵',  isActive: true },
-  { name: 'Knotless Braids',     category: 'Braids & Locs',price: 100, duration: 360, icon: '🌀',  isActive: true },
-  { name: 'Cornrows',            category: 'Braids & Locs',price: 40,  duration: 120, icon: '💫',  isActive: true },
-  { name: 'Dreadlocks Install',  category: 'Braids & Locs',price: 120, duration: 480, icon: '🔒',  isActive: true },
-  { name: 'Locs Retwist',        category: 'Braids & Locs',price: 60,  duration: 180, icon: '🔧',  isActive: true },
-  { name: 'Wig Installation',    category: 'Hair',         price: 80,  duration: 120, icon: '👸',  isActive: true },
-  { name: 'Hair Coloring',       category: 'Color',        price: 60,  duration: 180, icon: '🎨',  isActive: true },
-  { name: 'Highlights & Balayage',category:'Color',        price: 90,  duration: 240, icon: '✨',  isActive: true },
-  { name: 'Deep Conditioning',   category: 'Treatments',   price: 35,  duration: 60,  icon: '💧',  isActive: true },
-  { name: 'Scalp Treatment',     category: 'Treatments',   price: 40,  duration: 45,  icon: '🌿',  isActive: true },
-  { name: "Kids' Haircut",       category: 'Special',      price: 12,  duration: 30,  icon: '👶',  isActive: true },
-  { name: "Women's Styling",     category: 'Hair',         price: 35,  duration: 75,  icon: '💁',  isActive: true },
+  { name: 'Classic Haircut',     category: 'Hair',         audience: 'ALL',   price: 15,  duration: 45,  icon: '✂️',  isActive: true },
+  { name: 'Fade & Taper',        category: 'Hair',         audience: 'MEN',   price: 25,  duration: 60,  icon: '💈',  isActive: true },
+  { name: 'Beard Trim & Shape',  category: 'Beard',        audience: 'MEN',   price: 12,  duration: 30,  icon: '🪒',  isActive: true },
+  { name: 'Haircut + Beard',     category: 'Beard',        audience: 'MEN',   price: 35,  duration: 90,  icon: '👑',  isActive: true },
+  { name: 'Box Braids',          category: 'Braids & Locs',audience: 'WOMEN', price: 80,  duration: 300, icon: '🧵',  isActive: true },
+  { name: 'Knotless Braids',     category: 'Braids & Locs',audience: 'WOMEN', price: 100, duration: 360, icon: '🌀',  isActive: true },
+  { name: 'Cornrows',            category: 'Braids & Locs',audience: 'ALL',   price: 40,  duration: 120, icon: '💫',  isActive: true },
+  { name: 'Dreadlocks Install',  category: 'Braids & Locs',audience: 'ALL',   price: 120, duration: 480, icon: '🔒',  isActive: true },
+  { name: 'Locs Retwist',        category: 'Braids & Locs',audience: 'ALL',   price: 60,  duration: 180, icon: '🔧',  isActive: true },
+  { name: 'Wig Installation',    category: 'Hair',         audience: 'WOMEN', price: 80,  duration: 120, icon: '👸',  isActive: true },
+  { name: 'Hair Coloring',       category: 'Color',        audience: 'ALL',   price: 60,  duration: 180, icon: '🎨',  isActive: true },
+  { name: 'Highlights & Balayage',category:'Color',        audience: 'WOMEN', price: 90,  duration: 240, icon: '✨',  isActive: true },
+  { name: 'Deep Conditioning',   category: 'Treatments',   audience: 'ALL',   price: 35,  duration: 60,  icon: '💧',  isActive: true },
+  { name: 'Scalp Treatment',     category: 'Treatments',   audience: 'ALL',   price: 40,  duration: 45,  icon: '🌿',  isActive: true },
+  { name: "Kids' Haircut",       category: 'Special',      audience: 'KIDS',  price: 12,  duration: 30,  icon: '👶',  isActive: true },
+  { name: "Women's Styling",     category: 'Hair',         audience: 'WOMEN', price: 35,  duration: 75,  icon: '💁',  isActive: true },
 ]
 
 @Injectable()

@@ -5,10 +5,11 @@ import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
 import { Clock, ChevronLeft, CalendarDays, ArrowRight, Scissors, Tag } from 'lucide-react'
-import { ServiceGlyph } from '@/components/icons/ServiceIcons'
+import { ServiceGlyph, AudienceIcon } from '@/components/icons/ServiceIcons'
 import { api } from '@/contexts/AuthContext'
 import { useI18n } from '@/contexts/I18nContext'
 import { serviceImage } from '@/lib/serviceImage'
+import { audienceLabel, audienceSlug, resolveAudience } from '@/lib/audience'
 
 interface Service {
   id: string
@@ -20,6 +21,7 @@ interface Service {
   imageUrl: string | null
   description: string | null
   isPopular: boolean
+  audience?: string | null
 }
 
 const COPY = {
@@ -125,6 +127,16 @@ export default function ServiceDetailPage() {
                   <div className="absolute top-4 left-4 inline-flex h-12 w-12 items-center justify-center rounded-xl border border-gold-500/30 bg-black/40 backdrop-blur-md text-gold-400">
                     <ServiceGlyph icon={service.icon} size={24} />
                   </div>
+                  {/* Who it's for — the same segment shown on the services grid */}
+                  <Link
+                    href={`/services?for=${audienceSlug(resolveAudience(service))}`}
+                    className="absolute top-4 right-4 inline-flex items-center gap-1.5 rounded-full border border-gold-500/40
+                               bg-black/50 backdrop-blur-md px-3 py-1.5 text-xs font-semibold text-gold-300
+                               hover:border-gold-500/70 hover:text-gold-200 transition-colors"
+                  >
+                    <AudienceIcon audience={resolveAudience(service)} size={14} />
+                    {audienceLabel(resolveAudience(service), locale)}
+                  </Link>
                 </div>
               </div>
 

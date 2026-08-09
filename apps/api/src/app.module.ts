@@ -19,6 +19,7 @@ import { AdminModule } from './admin/admin.module'
 import { UploadModule } from './upload/upload.module'
 import { MailModule } from './mail/mail.module'
 import { ContractsModule } from './contracts/contracts.module'
+import { GalleryModule } from './gallery/gallery.module'
 import { HealthController } from './health.controller'
 import { BranchSettingsController } from './branch-settings.controller'
 import { PublicStatsController } from './public-stats.controller'
@@ -60,6 +61,7 @@ import { PublicStatsController } from './public-stats.controller'
     UploadModule,
     MailModule,
     ContractsModule,
+    GalleryModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },

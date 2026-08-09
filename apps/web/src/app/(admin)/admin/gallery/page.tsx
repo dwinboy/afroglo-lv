@@ -1,11 +1,12 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import Link from 'next/link'
 import { motion } from 'framer-motion'
 import toast from 'react-hot-toast'
 import {
   ImageIcon, Plus, Upload, Pencil, Trash2,
-  Eye, EyeOff, Star, X, Save,
+  Eye, EyeOff, Star, X, Save, Images, ExternalLink,
 } from 'lucide-react'
 import { api } from '@/contexts/AuthContext'
 import { cn, formatDate } from '@/lib/utils'
@@ -34,6 +35,20 @@ const emptyForm = {
   sortOrder: 0,
 }
 
+/** Suggested groupings — free text, but these keep the public filters tidy. */
+const CATEGORY_SUGGESTIONS = ['Women', 'Men', 'Children', 'Braids & Locs', 'Fades', 'Color', 'Studio']
+
+/** "box-braids_final.JPG" → "Box Braids Final" */
+function titleFromFileName(fileName: string) {
+  const base = fileName
+    .replace(/\.[^.]+$/, '')
+    .replace(/[-_]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (!base) return 'Afroglow photo'
+  return base.replace(/\b\p{L}/gu, c => c.toUpperCase())
+}
+
 export default function AdminGalleryPage() {
   const [items, setItems] = useState<GalleryItem[]>([])
   const [loading, setLoading] = useState(true)
@@ -41,6 +56,9 @@ export default function AdminGalleryPage() {
   const [uploading, setUploading] = useState(false)
   const [editing, setEditing] = useState<GalleryItem | null>(null)
   const [form, setForm] = useState(emptyForm)
+  const [bulk, setBulk] = useState<{ done: number; total: number } | null>(null)
+  const [bulkCategory, setBulkCategory] = useState('')
+  const [dragging, setDragging] = useState(false)
 
   const loadGallery = async () => {
     setLoading(true)
@@ -91,6 +109,53 @@ export default function AdminGalleryPage() {
     }
   }
 
+  /**
+   * Drop a batch of photos and every one becomes a published gallery item —
+   * uploaded to the durable image endpoint, then titled from its file name.
+   */
+  const bulkUpload = async (files: File[]) => {
+    const images = files.filter(file => file.type.startsWith('image/'))
+    if (images.length === 0) {
+      toast.error('Only image files can be added to the gallery')
+      return
+    }
+
+    setBulk({ done: 0, total: images.length })
+    let added = 0
+    let failed = 0
+
+    for (let i = 0; i < images.length; i++) {
+      const file = images[i]
+      try {
+        const fd = new FormData()
+        fd.append('file', file)
+        const { data } = await api.post<{ url: string }>('/upload/image', fd, {
+          headers: { 'Content-Type': 'multipart/form-data' },
+        })
+        if (!data?.url) throw new Error('Upload returned no URL')
+
+        await api.post('/admin/gallery', {
+          title:       titleFromFileName(file.name),
+          imageUrl:    data.url,
+          category:    bulkCategory.trim() || null,
+          tags:        [],
+          isFeatured:  false,
+          isPublished: true,
+          sortOrder:   0,
+        })
+        added++
+      } catch {
+        failed++
+      }
+      setBulk({ done: i + 1, total: images.length })
+    }
+
+    setBulk(null)
+    if (added) toast.success(`${added} photo${added === 1 ? '' : 's'} published to the gallery`)
+    if (failed) toast.error(`${failed} photo${failed === 1 ? '' : 's'} failed to upload`)
+    if (added) await loadGallery()
+  }
+
   const save = async () => {
     if (!form.title.trim() || !form.imageUrl.trim()) {
       toast.error('Title and image are required')
@@ -137,12 +202,87 @@ export default function AdminGalleryPage() {
       <div className="flex items-start justify-between gap-4">
         <div>
           <h1 className="font-serif text-2xl md:text-3xl font-bold text-white">Gallery</h1>
-          <p className="text-gray-400 text-sm mt-1">Manage the images shown across Afroglow brand and marketing surfaces</p>
+          <p className="text-gray-400 text-sm mt-1">
+            Every published photo here appears on the public gallery page
+          </p>
         </div>
-        <button onClick={startCreate} className="btn-gold">
-          <Plus size={16} /> New Image
-        </button>
+        <div className="flex items-center gap-3">
+          <Link href="/gallery" target="_blank" className="btn-ghost text-sm">
+            View public gallery <ExternalLink size={14} />
+          </Link>
+          <button onClick={startCreate} className="btn-gold">
+            <Plus size={16} /> New Image
+          </button>
+        </div>
       </div>
+
+      {/* Bulk upload — drop a batch and each photo is published straight away */}
+      <div
+        onDragOver={e => { e.preventDefault(); setDragging(true) }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={e => {
+          e.preventDefault()
+          setDragging(false)
+          if (!bulk) bulkUpload(Array.from(e.dataTransfer.files))
+        }}
+        className={cn(
+          'card-luxury p-6 border-dashed transition-colors',
+          dragging ? 'border-gold-500/60 bg-gold-500/5' : 'border-luxury-border',
+        )}
+      >
+        <div className="flex flex-col lg:flex-row lg:items-center gap-5">
+          <span className="inline-flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-xl border border-gold-500/25 bg-gold-500/10 text-gold-400">
+            <Images size={24} />
+          </span>
+
+          <div className="flex-1 min-w-0">
+            <h2 className="font-semibold text-white">Upload photos to the gallery</h2>
+            <p className="text-sm text-gray-400 mt-1">
+              {bulk
+                ? `Uploading ${bulk.done} of ${bulk.total}…`
+                : 'Drag photos here or pick several at once — each one is published to the gallery page with its file name as the title.'}
+            </p>
+            {bulk && (
+              <div className="mt-3 h-1.5 w-full rounded-full bg-luxury-surface overflow-hidden">
+                <div
+                  className="h-full bg-gradient-gold transition-all duration-300"
+                  style={{ width: `${Math.round((bulk.done / bulk.total) * 100)}%` }}
+                />
+              </div>
+            )}
+          </div>
+
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+            <input
+              value={bulkCategory}
+              onChange={e => setBulkCategory(e.target.value)}
+              list="gallery-categories"
+              placeholder="Category for this batch (optional)"
+              className="input-luxury sm:w-60"
+            />
+            <label className={cn('btn-gold justify-center whitespace-nowrap', bulk ? 'opacity-60 pointer-events-none' : 'cursor-pointer')}>
+              <Upload size={16} /> {bulk ? 'Uploading…' : 'Choose photos'}
+              <input
+                type="file"
+                accept="image/*"
+                multiple
+                className="hidden"
+                disabled={!!bulk}
+                onChange={e => {
+                  const files = Array.from(e.target.files ?? [])
+                  e.currentTarget.value = ''
+                  if (files.length) bulkUpload(files)
+                }}
+              />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <datalist id="gallery-categories">
+        {Array.from(new Set([...CATEGORY_SUGGESTIONS, ...items.map(i => i.category).filter(Boolean) as string[]]))
+          .map(c => <option key={c} value={c} />)}
+      </datalist>
 
       <div className="grid xl:grid-cols-[380px_1fr] gap-6">
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="card-luxury p-5 space-y-4 h-fit">
@@ -199,7 +339,7 @@ export default function AdminGalleryPage() {
           <div className="grid grid-cols-2 gap-3">
             <label className="block">
               <span className="text-xs text-gray-400">Category</span>
-              <input value={form.category} onChange={e => setForm({ ...form, category: e.target.value })} className="input-luxury mt-1" placeholder="Braids" />
+              <input value={form.category} onChange={e => setForm({ ...form, category: e.target.value })} list="gallery-categories" className="input-luxury mt-1" placeholder="Braids" />
             </label>
             <label className="block">
               <span className="text-xs text-gray-400">Order</span>

@@ -6,12 +6,14 @@ import { Plus, Pencil, Trash2, X, Save, Eye, EyeOff, Star, Upload, Image as Imag
 import { api } from '@/contexts/AuthContext'
 import { toast } from 'react-hot-toast'
 import { formatPrice, cn } from '@/lib/utils'
-import { ServiceGlyph } from '@/components/icons/ServiceIcons'
+import { ServiceGlyph, AudienceIcon } from '@/components/icons/ServiceIcons'
+import { AUDIENCE_OPTIONS, audienceLabel, audienceTagline, resolveAudience } from '@/lib/audience'
 
 interface Service {
   id:          string
   name:        string
   category:    string
+  audience:    string
   description: string
   price:       number
   duration:    number
@@ -29,7 +31,7 @@ const CATEGORIES = ['Hair', 'Beard', 'Braids & Locs', 'Color', 'Treatments', 'Sp
 const ICONS = ['✂️','💈','🪒','👑','🧵','💫','🌀','🔒','🎨','💧','🌿','👸','👶','💅']
 
 const EMPTY: Omit<Service, 'id'> = {
-  name: '', category: 'Hair', description: '', price: 0,
+  name: '', category: 'Hair', audience: 'ALL', description: '', price: 0,
   duration: 30, icon: '✂️', imageUrl: '', isActive: true, isPopular: false,
 }
 
@@ -65,7 +67,7 @@ export default function AdminServicesPage() {
 
   function openEdit(s: Service) {
     setEditing(s)
-    setForm({ name: s.name, category: s.category, description: s.description ?? '', price: s.price,
+    setForm({ name: s.name, category: s.category, audience: resolveAudience(s), description: s.description ?? '', price: s.price,
       duration: s.duration, icon: s.icon ?? '✂️', imageUrl: s.imageUrl ?? '', isActive: s.isActive, isPopular: s.isPopular })
     setModal('edit')
   }
@@ -165,6 +167,23 @@ export default function AdminServicesPage() {
         ))}
       </div>
 
+      {/* Segment breakdown — how the live menu is split on the public site */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        {AUDIENCE_OPTIONS.map(a => (
+          <div key={a} className="card-luxury p-4 flex items-center gap-3">
+            <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-gold-500/20 bg-gold-500/10 text-gold-400">
+              <AudienceIcon audience={a} size={20} />
+            </span>
+            <div>
+              <p className="text-xs text-gray-400">{audienceLabel(a)}</p>
+              <p className="text-lg font-bold text-white leading-tight">
+                {activeServices.filter(s => resolveAudience(s) === a).length}
+              </p>
+            </div>
+          </div>
+        ))}
+      </div>
+
       {/* Table */}
       {loading ? (
         <div className="p-16 text-center"><div className="luxury-loader mx-auto" /></div>
@@ -173,7 +192,7 @@ export default function AdminServicesPage() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-luxury-border">
-                {['Service','Category','Price','Duration','Status',''].map(h => (
+                {['Service','For','Category','Price','Duration','Status',''].map(h => (
                   <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wider">{h}</th>
                 ))}
               </tr>
@@ -194,6 +213,12 @@ export default function AdminServicesPage() {
                         {s.description && <p className="text-xs text-gray-500 truncate max-w-[200px]">{s.description}</p>}
                       </div>
                     </div>
+                  </td>
+                  <td className="px-4 py-3">
+                    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 text-xs rounded-full bg-gold-500/10 text-gold-400 border border-gold-500/25">
+                      <AudienceIcon audience={resolveAudience(s)} size={13} />
+                      {audienceLabel(resolveAudience(s))}
+                    </span>
                   </td>
                   <td className="px-4 py-3">
                     <span className="px-2 py-0.5 text-xs rounded-full bg-luxury-surface text-gray-300 border border-luxury-border">{s.category}</span>
@@ -268,6 +293,27 @@ export default function AdminServicesPage() {
                   <label className="label-luxury">Service Name *</label>
                   <input value={form.name} onChange={e => f('name', e.target.value)}
                     placeholder="e.g. Box Braids" className="input-luxury w-full" />
+                </div>
+
+                {/* Audience — drives the Women / Men / Children tabs on the site */}
+                <div>
+                  <label className="label-luxury">Who is it for? *</label>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    {AUDIENCE_OPTIONS.map(a => (
+                      <button key={a} type="button" onClick={() => f('audience', a)}
+                        title={audienceTagline(a)}
+                        className={cn('flex flex-col items-center gap-1.5 py-3 rounded-xl border transition-colors',
+                          form.audience === a
+                            ? 'border-gold-500/60 bg-gold-500/10 text-gold-400'
+                            : 'border-luxury-border text-gray-400 hover:border-luxury-muted/50 hover:text-gray-200')}>
+                        <AudienceIcon audience={a} size={22} />
+                        <span className="text-xs font-medium">{audienceLabel(a)}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <p className="text-xs text-gray-500 mt-2">
+                    “Everyone” is unisex — it shows up under Women, Men and Children.
+                  </p>
                 </div>
 
                 {/* Category */}

@@ -3,6 +3,7 @@ export const en = {
     home:          'Home',
     about:         'About',
     services:      'Services',
+    gallery:       'Gallery',
     professionals: 'Professionals',
     rentASpot:     'Rent a Spot',
     booking:       'Book Now',

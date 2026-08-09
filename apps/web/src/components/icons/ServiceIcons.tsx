@@ -149,6 +149,76 @@ export function ServiceGlyph({
   return <ServiceIcon name={name} size={size} className={className} />
 }
 
+/**
+ * Audience segments (Women / Men / Children / Everyone). Same 24 viewBox and
+ * 1.75 stroke as the service glyphs so the segment tabs sit in the same family.
+ */
+const AUDIENCE_PATHS: Record<string, ReactNode> = {
+  WOMEN: (
+    <>
+      <circle cx="12" cy="7.6" r="3.4" />
+      <path d="M8.4 6.4C8.4 3.9 10 2.2 12 2.2s3.6 1.7 3.6 4.2" />
+      <path d="M8.2 9.2c-1.7 1.7-2.2 4.3-1.3 6.5" />
+      <path d="M15.8 9.2c1.7 1.7 2.2 4.3 1.3 6.5" />
+      <path d="M6.2 21c0-3.1 2.6-5.4 5.8-5.4s5.8 2.3 5.8 5.4" />
+    </>
+  ),
+  MEN: (
+    <>
+      <circle cx="12" cy="7.4" r="3.4" />
+      <path d="M8.8 4.8c2.1 1.4 4.3 1.4 6.4 0" />
+      <path d="M8.9 9c.3 2.3 1.6 3.6 3.1 3.6S14.8 11.3 15.1 9" />
+      <path d="M5.6 21c0-3.3 2.9-5.6 6.4-5.6S18.4 17.7 18.4 21" />
+    </>
+  ),
+  KIDS: (
+    <>
+      <circle cx="12" cy="8.6" r="3.6" />
+      <path d="M12 5V2.8" />
+      <path d="M10.6 11c.9.7 1.9.7 2.8 0" />
+      <path d="M10.4 8h.01M13.6 8h.01" />
+      <path d="M7 21c0-2.7 2.2-4.7 5-4.7s5 2 5 4.7" />
+    </>
+  ),
+  ALL: (
+    <>
+      <circle cx="9.2" cy="8" r="3.1" />
+      <path d="M3.6 20.5c0-3 2.5-5.2 5.6-5.2s5.6 2.2 5.6 5.2" />
+      <circle cx="17.2" cy="7" r="2.4" />
+      <path d="M15.4 11.6c2.9-.7 5.6 1.3 5.6 4.3" />
+    </>
+  ),
+}
+
+export function AudienceIcon({
+  audience,
+  size = 22,
+  className,
+}: {
+  audience: string
+  size?: number
+  className?: string
+}) {
+  const paths = AUDIENCE_PATHS[audience] ?? AUDIENCE_PATHS.ALL
+
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      {paths}
+    </svg>
+  )
+}
+
 export type ServiceIconName = keyof typeof PATHS
 
 export function ServiceIcon({

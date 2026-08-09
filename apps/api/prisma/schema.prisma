@@ -258,6 +258,9 @@ model Service {
   id           String   @id @default(cuid())
   name         String
   category     String
+  // Who the service is for: ALL | WOMEN | MEN | KIDS. Kept as a String (not an
+  // enum) so adding a segment later needs no migration, matching `category`.
+  audience     String   @default("ALL")
   description  String?
   price        Float
   duration     Int      // minutes
@@ -274,6 +277,7 @@ model Service {
   bookings     Booking[]
 
   @@index([category])
+  @@index([audience])
   @@map("services")
 }
 

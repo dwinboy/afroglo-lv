@@ -15,6 +15,7 @@ const navLinks = (t: ReturnType<typeof useI18n>['t']) => [
   { href: '/',              label: t.nav.home },
   { href: '/about',         label: t.nav.about },
   { href: '/services',      label: t.nav.services },
+  { href: '/gallery',       label: t.nav.gallery },
   { href: '/professionals', label: t.nav.professionals },
   { href: '/rent-a-spot',   label: t.nav.rentASpot },
 ]
