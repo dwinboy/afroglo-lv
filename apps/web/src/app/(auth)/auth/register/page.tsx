@@ -176,7 +176,7 @@ export default function RegisterPage() {
             {...register('agreeTerms')}
             type="checkbox"
             id="terms"
-            className="mt-0.5 w-4 h-4 rounded accent-yellow-500 cursor-pointer"
+            className="mt-0.5 w-4 h-4 rounded accent-gold-500 cursor-pointer"
           />
           <label htmlFor="terms" className="text-xs text-gray-400 cursor-pointer">
             {t.auth.agreeTerms}{' '}

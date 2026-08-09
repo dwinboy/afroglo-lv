@@ -95,7 +95,7 @@ export default function AdminDashboardPage() {
     { title: 'Active Renters', value: overview.activeRenters.toString(), change: `${overview.totalUsers} users`, icon: Users, color: 'text-blue-400', bg: 'bg-blue-500/10' },
     { title: 'Spots Occupied', value: `${overview.occupiedSpots}/${overview.totalSpots}`, change: `${overview.occupancyRate}%`, icon: MapPin, color: 'text-purple-400', bg: 'bg-purple-500/10' },
     { title: 'Monthly Bookings', value: overview.monthlyBookings.toString(), change: 'this month', icon: Calendar, color: 'text-green-400', bg: 'bg-green-500/10' },
-    { title: 'Avg. Satisfaction', value: overview.avgSatisfaction ? `${overview.avgSatisfaction} ★` : 'N/A', change: 'visible reviews', icon: Star, color: 'text-yellow-400', bg: 'bg-yellow-500/10' },
+    { title: 'Avg. Satisfaction', value: overview.avgSatisfaction ? `${overview.avgSatisfaction} ★` : 'N/A', change: 'visible reviews', icon: Star, color: 'text-gold-400', bg: 'bg-gold-500/10' },
     { title: 'Pending Reviews', value: overview.pendingReviews.toString(), change: 'moderation', icon: AlertCircle, color: 'text-red-400', bg: 'bg-red-500/10' },
   ], [overview])
 

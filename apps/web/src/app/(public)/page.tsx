@@ -457,9 +457,20 @@ export default function HomePage() {
               transition={{ duration: 0.7, delay: 0.1 }}
               className="text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-serif font-bold leading-tight mb-6 text-shadow-hero"
             >
-              <span className="text-white">{t.hero.title} </span>
-              <span className="gold-shimmer">{t.hero.titleGold}</span>
+              {/* One colour across the whole line — the gold accent lives in
+                  the kicker above and the rule below, not inside the words. */}
+              <span className="text-white">{t.hero.title} {t.hero.titleGold}</span>
             </motion.h1>
+
+            {/* Gold rule — carries the accent now that the words are all white */}
+            <motion.div
+              initial={{ opacity: 0, scaleX: 0 }}
+              animate={{ opacity: 1, scaleX: 1 }}
+              transition={{ duration: 0.6, delay: 0.2 }}
+              className="flex justify-center mb-8"
+            >
+              <div className="gold-line" />
+            </motion.div>
 
             {/* Subtitle */}
             <motion.p

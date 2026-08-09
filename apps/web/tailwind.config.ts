@@ -10,18 +10,34 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
+        /**
+         * Antique gold, anchored on the brand colour #D4AF37 (h46 s65 l52).
+         *
+         * 50–400 used to be stock Tailwind yellow (#facc15 at 96% saturation),
+         * which read as lemon next to the brand gold in gradients, buttons and
+         * borders — and `text-gold-400` is the accent on ~180 elements, so that
+         * mismatch set the tone for the whole app. Every step now sits on the
+         * brand's hue with saturation eased at the extremes: tints stay creamy,
+         * shades go bronze rather than muddy. 500 is still exactly #D4AF37, so
+         * every rgba(212,175,55,…) shadow, ring and border is unchanged; the
+         * gradient's highlight and shade stops were moved onto the new 300/600
+         * so buttons read as the same metal as the accents.
+         *
+         * Contrast on the page background (#0A0A0A): 400 = 10.7:1, 500 = 9.4:1,
+         * 600 = 7.0:1, 700 = 4.7:1 — all pass WCAG AA for body text.
+         */
         gold: {
-          50:  '#fefce8',
-          100: '#fef9c3',
-          200: '#fef08a',
-          300: '#fde047',
-          400: '#facc15',
+          50:  '#FAF8EF',
+          100: '#F4EDD7',
+          200: '#ECDEB1',
+          300: '#E3CC82',
+          400: '#DBBC57',
           500: '#D4AF37',
-          600: '#C19B26',
-          700: '#A87D1A',
-          800: '#8B6310',
-          900: '#713E08',
-          950: '#3d1f04',
+          600: '#B89628',
+          700: '#927820',
+          800: '#705C19',
+          900: '#4E4012',
+          950: '#2D250B',
         },
         luxury: {
           black:   'rgb(var(--luxury-black) / <alpha-value>)',
@@ -88,7 +104,7 @@ const config: Config = {
         },
       },
       backgroundImage: {
-        'gradient-gold':       'linear-gradient(135deg, #D4AF37 0%, #F4CF53 50%, #C19B26 100%)',
+        'gradient-gold':       'linear-gradient(135deg, #D4AF37 0%, #E3CC82 50%, #B89628 100%)',
         'gradient-dark':       'var(--gradient-dark)',
         'gradient-luxury':     'var(--gradient-luxury)',
         'gradient-hero':       'var(--gradient-hero)',

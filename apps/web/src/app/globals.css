@@ -10,8 +10,8 @@
   --font-inter:      'Inter', sans-serif;
   --font-playfair:   'Playfair Display', serif;
   --gold-primary:    #D4AF37;
-  --gold-light:      #F4CF53;
-  --gold-dark:       #C19B26;
+  --gold-light:      #E3CC82;
+  --gold-dark:       #B89628;
   --luxury-black:    10 10 10;
   --luxury-charcoal: 26 26 26;
   --luxury-dark:     17 17 17;
@@ -77,7 +77,7 @@ html.light {
   ::-webkit-scrollbar        { width: 6px; height: 6px; }
   ::-webkit-scrollbar-track  { background: rgb(var(--luxury-dark)); }
   ::-webkit-scrollbar-thumb  { background: #D4AF37; border-radius: 3px; }
-  ::-webkit-scrollbar-thumb:hover { background: #F4CF53; }
+  ::-webkit-scrollbar-thumb:hover { background: #E3CC82; }
 
   /* Text selection */
   ::selection {
@@ -287,6 +287,12 @@ html.light {
   }
 }
 
+/* Dark theme: Tailwind's gray-500 lands at 3.45:1 on card surfaces — under the
+   4.5:1 AA floor for the captions, counters and helper text it carries. Nudged
+   to a value that passes on both the page (5.7:1) and cards (4.8:1). gray-600
+   is deliberately left alone: it marks disabled state, which is exempt. */
+html:not(.light) .text-gray-500 { color: #818A97; }
+
 html.light .text-white { color: rgb(var(--text-primary)) !important; }
 html.light .text-gray-300 { color: rgb(var(--text-secondary)) !important; }
 html.light .text-gray-400 { color: rgb(var(--text-muted)) !important; }
@@ -327,7 +333,7 @@ html.light .on-dark-media .text-gray-500 {
 html.light .on-dark-media .text-gold-400,
 html.light .on-dark-media .text-gold-500,
 html.light .on-dark-media .badge-gold {
-  color: #F4CF53 !important;
+  color: #E3CC82 !important;
 }
 
 /* ─── Utilities ─────────────────────────────────── */
@@ -356,7 +362,7 @@ html.light .on-dark-media .badge-gold {
   100% { transform: translateX(100%); }
 }
 .gold-shimmer {
-  background: linear-gradient(90deg, #D4AF37 0%, #F4CF53 40%, #D4AF37 80%);
+  background: linear-gradient(90deg, #D4AF37 0%, #E3CC82 40%, #D4AF37 80%);
   background-size: 200% auto;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
