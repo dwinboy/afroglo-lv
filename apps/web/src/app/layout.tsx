@@ -5,6 +5,7 @@ import './globals.css'
 import { AuthProvider } from '@/contexts/AuthContext'
 import { I18nProvider } from '@/contexts/I18nContext'
 import { ThemeProvider } from '@/contexts/ThemeContext'
+import { SITE } from '@/lib/site'
 
 const inter = Inter({
   subsets: ['latin'],
@@ -19,43 +20,42 @@ const playfair = Playfair_Display({
 })
 
 export const metadata: Metadata = {
+  // The live domain. Every canonical, Open Graph and sitemap URL is built
+  // from this, so it must be the address Google should index.
+  metadataBase: new URL(SITE.url),
   title: {
-    default: 'Afroglow — Premium Salon & Chair Rental | Vilnius, Lithuania',
-    template: '%s | Afroglow',
+    default: 'AfroGlow Studio — Afro Hair Salon & Barber in Vilnius',
+    template: '%s | AfroGlow Studio',
   },
   description:
-    'Afroglow is a luxury salon coworking space in Lithuania. Book appointments with expert barbers, hairdressers, and beauty professionals — or rent a working spot.',
+    'Afro hair salon and barber in Vilnius: dreadlocks, box and knotless braids, cornrows, wig installs, skin fades and natural hair care. Book online at AfroGlow Studio.',
+  applicationName: SITE.name,
   keywords: [
-    'salon', 'barber', 'hairdresser', 'braiding', 'chair rental',
-    'Vilnius', 'Lithuania', 'Afroglow', 'beauty', 'luxury salon',
-    'dreadlocks', 'wigs', 'hair coloring',
+    'afro hair salon Vilnius', 'dreadlocks Vilnius', 'box braids Vilnius', 'knotless braids',
+    'cornrows', 'stitch braids', 'wig installation Vilnius', 'afro barber Vilnius', 'skin fade',
+    'dredai Vilniuje', 'afro kasytės', 'kasytės Vilnius', 'barberis Vilniuje', 'perukai',
   ],
-  metadataBase: new URL('https://afroglow.lt'),
+  // No url here on purpose: pages set their own (see pageMetadata), and a
+  // root url would be inherited as every page's og:url.
   openGraph: {
     type:        'website',
     locale:      'en_US',
-    url:         'https://afroglow.lt',
-    siteName:    'Afroglow',
-    title:       'Afroglow — Premium Salon & Chair Rental',
-    description: 'Book luxury hair and beauty services or rent your own workspace at Afroglow, Vilnius.',
-    images: [{ url: '/og-image.jpg', width: 1200, height: 630, alt: 'Afroglow Salon' }],
+    siteName:    SITE.name,
+    title:       'AfroGlow Studio — Afro Hair Salon & Barber in Vilnius',
+    description: 'Braids, locs, wigs, fades and natural hair care at Kalvarijų g. 88, Vilnius.',
   },
   twitter: {
     card:        'summary_large_image',
-    title:       'Afroglow — Premium Salon',
-    description: 'Luxury salon & chair rental in Lithuania.',
-    images:      ['/og-image.jpg'],
+    title:       'AfroGlow Studio — Afro Hair Salon & Barber in Vilnius',
+    description: 'Braids, locs, wigs, fades and natural hair care in Vilnius.',
   },
   robots: {
     index:  true,
     follow: true,
     googleBot: { index: true, follow: true, 'max-image-preview': 'large' },
   },
-  icons: {
-    icon:    '/favicon.ico',
-    apple:   '/apple-touch-icon.png',
-    shortcut:'/favicon-16x16.png',
-  },
+  // Favicon, Apple icon and share images come from the icon / apple-icon /
+  // opengraph-image / twitter-image files in this folder.
   manifest: '/site.webmanifest',
 }
 

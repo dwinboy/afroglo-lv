@@ -1,4 +1,5 @@
 import LegalContentPage from '@/components/legal/LegalContentPage'
+import { pageMetadata } from '@/lib/site'
 
 const contactEmail = 'afroglowstudiostudio@gmail.com'
 
@@ -110,6 +111,12 @@ const copy = {
     ],
   },
 }
+
+export const metadata = pageMetadata({
+  title: 'Privacy Policy',
+  description: 'How AfroGlow Studio in Vilnius collects, uses and protects your personal data when you book or use our website.',
+  path: '/privacy',
+})
 
 export default function PrivacyPage() {
   return <LegalContentPage icon="privacy" copy={copy} />

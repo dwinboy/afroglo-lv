@@ -1,4 +1,5 @@
 import LegalContentPage from '@/components/legal/LegalContentPage'
+import { pageMetadata } from '@/lib/site'
 
 const contactEmail = 'afroglowstudiostudio@gmail.com'
 
@@ -114,6 +115,12 @@ const copy = {
     ],
   },
 }
+
+export const metadata = pageMetadata({
+  title: 'Terms of Service',
+  description: 'The terms for booking appointments and using the AfroGlow Studio website and services in Vilnius.',
+  path: '/terms',
+})
 
 export default function TermsPage() {
   return <LegalContentPage icon="terms" copy={copy} />

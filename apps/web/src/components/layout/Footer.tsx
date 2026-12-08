@@ -5,6 +5,7 @@ import Image from 'next/image'
 import { Instagram, Facebook, Youtube, MapPin, Phone, Mail, ArrowRight } from 'lucide-react'
 import { useI18n } from '@/contexts/I18nContext'
 import { AUDIENCES, audienceLabel, audienceSlug } from '@/lib/audience'
+import { HUB_PATHS, hairstyleLinks } from '@/content/hairstyle-nav'
 
 /* TikTok icon (not in lucide-react) */
 function TikTokIcon({ size = 16 }: { size?: number }) {
@@ -196,6 +197,28 @@ export default function Footer() {
               </div>
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* Popular hairstyles: crawlable links to every style page, on every page */}
+      <div className="border-t border-luxury-border">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6
+                        flex flex-col md:flex-row md:items-center gap-3 md:gap-6">
+          <Link
+            href={HUB_PATHS[locale]}
+            className="text-xs font-semibold uppercase tracking-widest text-gold-400 whitespace-nowrap hover:text-gold-300"
+          >
+            {locale === 'lt' ? 'Populiarios šukuosenos' : 'Popular hairstyles'}
+          </Link>
+          <ul className="flex flex-wrap gap-x-5 gap-y-2">
+            {hairstyleLinks(locale).map(link => (
+              <li key={link.key}>
+                <Link href={link.href} className="text-sm text-gray-400 hover:text-gold-400 transition-colors">
+                  {link.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
 

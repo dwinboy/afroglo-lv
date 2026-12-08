@@ -1,4 +1,5 @@
 import LegalContentPage from '@/components/legal/LegalContentPage'
+import { pageMetadata } from '@/lib/site'
 
 const contactEmail = 'afroglowstudiostudio@gmail.com'
 
@@ -100,6 +101,12 @@ const copy = {
     ],
   },
 }
+
+export const metadata = pageMetadata({
+  title: 'GDPR Data Rights',
+  description: 'Your data protection rights under the GDPR at AfroGlow Studio, and how to submit a request.',
+  path: '/gdpr',
+})
 
 export default function GdprPage() {
   return <LegalContentPage icon="gdpr" copy={copy} />

@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Menu, X, ChevronDown, Globe, User, LogOut, LayoutDashboard, Shield, Moon, Sun } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
@@ -38,6 +38,19 @@ export default function Navbar() {
   useEffect(() => { setIsMobileOpen(false) }, [pathname])
 
   const links = navLinks(t)
+
+  // Pages published in both languages (the hairstyle pages) declare hreflang
+  // alternates; the toggle follows them so the content switches, not just the menu.
+  const router = useRouter()
+  const switchLocale = () => {
+    const next = locale === 'en' ? 'lt' : 'en'
+    setLocale(next)
+    const alternate = document.querySelector<HTMLLinkElement>(`link[rel="alternate"][hreflang="${next}"]`)
+    if (alternate) {
+      const target = new URL(alternate.href).pathname
+      if (target !== pathname) router.push(target)
+    }
+  }
 
   return (
     <header
@@ -101,7 +114,7 @@ export default function Navbar() {
 
             {/* Language Toggle */}
             <button
-              onClick={() => setLocale(locale === 'en' ? 'lt' : 'en')}
+              onClick={switchLocale}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium
                          text-gray-400 hover:text-gold-400 hover:bg-gold-500/10
                          border border-luxury-border hover:border-gold-500/30
@@ -262,7 +275,7 @@ export default function Navbar() {
                 </button>
 
                 <button
-                  onClick={() => setLocale(locale === 'en' ? 'lt' : 'en')}
+                  onClick={switchLocale}
                   className="flex items-center gap-2 px-4 py-3 text-sm text-gray-400 hover:text-gold-400"
                 >
                   <Globe size={16} /> {locale === 'en' ? 'Lietuvių' : 'English'}
